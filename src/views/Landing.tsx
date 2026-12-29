@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
+import { PWAInstallButton } from '../components/PWAInstallButton';
 import { soundEngine } from '../lib/audio';
 import type { GameId } from '../types';
 
@@ -152,7 +153,8 @@ export function Landing({ onStart, hasAccount }: LandingProps) {
       {/* Top Nav */}
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
         <BrandLogo />
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <PWAInstallButton variant="header" />
           <button
             type="button"
             onClick={() => {

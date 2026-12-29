@@ -9,6 +9,7 @@ import {
   LogOut,
   X,
 } from 'lucide-react';
+import { PWAInstallButton } from './PWAInstallButton';
 import type { RouteView } from '../types';
 import { soundEngine } from '../lib/audio';
 
@@ -57,6 +58,7 @@ export function MobileNav({ currentView, onNavigate, onSignOut }: MobileNavProps
               </button>
             </div>
             <div className="space-y-1.5">
+              <PWAInstallButton variant="menu" onAction={() => setMoreOpen(false)} />
               <button
                 type="button"
                 onClick={() => {

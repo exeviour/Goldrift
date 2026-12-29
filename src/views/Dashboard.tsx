@@ -19,6 +19,7 @@ import {
 import { BrandLogo } from '../components/BrandLogo';
 import { DailyBonusBanner } from '../components/DailyBonusBanner';
 import { LeaderboardPanel } from '../components/LeaderboardPanel';
+import { PWAInstallButton } from '../components/PWAInstallButton';
 import { WalletPanel } from '../components/WalletPanel';
 import { useStore } from '../context/StoreContext';
 import { soundEngine } from '../lib/audio';
@@ -193,6 +194,7 @@ export function Dashboard({
         </nav>
 
         <div className="mt-6 space-y-1.5 border-t border-white/[0.08] pt-4">
+          <PWAInstallButton variant="sidebar" />
           <button
             type="button"
             onClick={handleToggleMute}
@@ -230,17 +232,20 @@ export function Dashboard({
           >
             <BrandLogo compact />
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.playClick();
-              onNavigate('wallet');
-            }}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#F5B731]/30 bg-[#15202E] px-3 font-mono text-sm font-bold tabular-nums text-[#F5B731]"
-          >
-            <Wallet className="h-3.5 w-3.5" />
-            {formatCurrency(account.balance)}
-          </button>
+          <div className="flex items-center gap-2">
+            <PWAInstallButton variant="header" />
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.playClick();
+                onNavigate('wallet');
+              }}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#F5B731]/30 bg-[#15202E] px-3 font-mono text-sm font-bold tabular-nums text-[#F5B731]"
+            >
+              <Wallet className="h-3.5 w-3.5" />
+              {formatCurrency(account.balance)}
+            </button>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">

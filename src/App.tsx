@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { MobileNav } from './components/MobileNav';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { ToastContainer } from './components/ToastContainer';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { ToastProvider, useToast } from './context/ToastContext';
@@ -84,6 +85,7 @@ function AppShell() {
   return (
     <div className="min-h-screen bg-[#0B111A] text-slate-100">
       <ToastContainer />
+      <OfflineIndicator />
 
       {view === 'landing' && (
         <Landing onStart={handleStartFromLanding} hasAccount={Boolean(account)} />
