@@ -1,0 +1,171 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Default-deny catch-all safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserAccount(data, expectedUid) {
+      return data.keys().hasAll([
+          'userId', 'username', 'balance', 'wins', 'losses', 'draws',
+          'totalWagered', 'totalEarnings', 'biggestWin',
+          'currentStreak', 'maxStreak', 'lastDailyBonus',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'username', 'balance', 'wins', 'losses', 'draws',
+          'totalWagered', 'totalEarnings', 'biggestWin',
+          'currentStreak', 'maxStreak', 'lastDailyBonus',
+          'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == expectedUid && isValidId(data.userId)
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 20
+        && data.username.matches('^[a-zA-Z0-9_ \\-]+$')
+        && data.balance is number && data.balance >= 0 && data.balance <= 10000000
+        && data.wins is int && data.wins >= 0 && data.wins <= 10000000
+        && data.losses is int && data.losses >= 0 && data.losses <= 10000000
+        && data.draws is int && data.draws >= 0 && data.draws <= 10000000
+        && data.totalWagered is number && data.totalWagered >= 0 && data.totalWagered <= 100000000
+        && data.totalEarnings is number && data.totalEarnings >= 0 && data.totalEarnings <= 100000000
+        && data.biggestWin is number && data.biggestWin >= 0 && data.biggestWin <= 10000000
+        && data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 100000
+        && data.maxStreak is int && data.maxStreak >= 0 && data.maxStreak <= 100000
+        && data.lastDailyBonus is string && data.lastDailyBonus.size() <= 10
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data, expectedUid) {
+      return data.keys().hasAll(['userId', 'type', 'amount', 'label', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'type', 'amount', 'label', 'createdAt'])
+        && data.userId is string && data.userId == expectedUid && isValidId(data.userId)
+        && data.type is string && data.type in ['deposit', 'withdraw', 'bonus', 'win', 'wager']
+        && data.amount is number && data.amount >= -10000000 && data.amount <= 10000000
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, expectedUid) {
+      return data.keys().hasAll([
+          'userId', 'username', 'wins', 'losses', 'totalEarnings', 'biggestWin', 'isPublic', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'username', 'wins', 'losses', 'totalEarnings', 'biggestWin', 'isPublic', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == expectedUid && isValidId(data.userId)
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 20
+        && data.username.matches('^[a-zA-Z0-9_ \\-]+$')
+        && data.wins is int && data.wins >= 0 && data.wins <= 10000000
+        && data.losses is int && data.losses >= 0 && data.losses <= 10000000
+        && data.totalEarnings is number && data.totalEarnings >= 0 && data.totalEarnings <= 100000000
+        && data.biggestWin is number && data.biggestWin >= 0 && data.biggestWin <= 10000000
+        && data.isPublic is bool && data.isPublic == true
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: users/{userId} (Private Account & Wallet) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update display name
+          incoming().diff(existing()).affectedKeys().hasOnly(['username', 'updatedAt'])
+          ||
+          // Action: Balance / stats / daily bonus sync
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'balance', 'wins', 'losses', 'draws',
+            'totalWagered', 'totalEarnings', 'biggestWin',
+            'currentStreak', 'maxStreak', 'lastDailyBonus', 'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+
+      // --- Subcollection: users/{userId}/transactions/{txId} (Append-only Ledger) ---
+      match /transactions/{txId} {
+        allow get: if isValidId(userId) && isValidId(txId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow list: if isSignedIn()
+          && request.auth.uid == userId
+          && resource.data.userId == request.auth.uid;
+
+        allow create: if isValidId(userId) && isValidId(txId)
+          && isOwner(userId)
+          && isValidTransaction(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // --- Collection: leaderboard/{userId} (Public Non-PII Rankings) ---
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.isPublic == true;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().isPublic == true
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'username', 'wins', 'losses', 'totalEarnings', 'biggestWin', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // --- Startup Connection Test Probe (Safe Check) ---
+    match /test/connection {
+      allow get: if false;
+      allow write: if false;
+    }
+  }
+}

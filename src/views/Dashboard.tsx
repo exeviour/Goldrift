@@ -13,6 +13,7 @@ import {
   Volume2,
   VolumeX,
   LogOut,
+  LogIn,
   ArrowRight,
   Flame,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ import { LeaderboardPanel } from '../components/LeaderboardPanel';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { WalletPanel } from '../components/WalletPanel';
 import { useStore } from '../context/StoreContext';
+import { useToast } from '../context/ToastContext';
 import { soundEngine } from '../lib/audio';
 import { formatCurrency } from '../lib/gameEngine';
 import type { GameId, RouteView } from '../types';
@@ -111,10 +113,26 @@ export function Dashboard({
   onNavigate,
   onSignOut,
 }: DashboardProps) {
-  const { account } = useStore();
+  const { account, isCloudSynced, isSigningIn, signInWithGoogle } = useStore();
+  const { showToast, showError } = useToast();
   const [muted, setMuted] = useState(() => soundEngine.isMuted());
 
   if (!account) return null;
+
+  const handleUpgradeSignIn = async () => {
+    soundEngine.playClick();
+    const res = await signInWithGoogle();
+    if (!res.ok) {
+      if (res.error) showError(res.error);
+      return;
+    }
+    showToast(
+      res.importedLocal
+        ? 'Signed in! Your balance is now synced to the cloud.'
+        : 'Welcome back! Cloud profile synced.',
+      'success'
+    );
+  };
 
   const isGamesView = activeSection === 'dashboard' || activeSection === 'lobby';
 
@@ -161,10 +179,29 @@ export function Dashboard({
           }}
           className="mb-6 w-full rounded-xl border border-[#F5B731]/25 bg-[#15202E] p-3.5 text-left transition hover:border-[#F5B731]/50"
         >
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            {account.username}
-          </p>
-          <p className="mt-1 font-mono text-xl font-bold tabular-nums text-[#F5B731]">
+          <div className="flex items-center gap-2.5">
+            {account.photoURL ? (
+              <img
+                src={account.photoURL}
+                alt={account.username}
+                referrerPolicy="no-referrer"
+                className="h-7 w-7 shrink-0 rounded-full object-cover ring-1 ring-white/15"
+              />
+            ) : (
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F5B731]/20 text-xs font-extrabold text-[#F5B731]">
+                {account.username.slice(0, 1).toUpperCase()}
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-bold text-slate-200">
+                {account.username}
+              </p>
+              <p className="text-[10px] font-medium uppercase tracking-wider text-slate-500">
+                {isCloudSynced ? 'Cloud Account' : 'Local Guest'}
+              </p>
+            </div>
+          </div>
+          <p className="mt-2.5 font-mono text-xl font-bold tabular-nums text-[#F5B731]">
             {formatCurrency(account.balance)}
           </p>
         </button>
@@ -194,6 +231,17 @@ export function Dashboard({
         </nav>
 
         <div className="mt-6 space-y-1.5 border-t border-white/[0.08] pt-4">
+          {!isCloudSynced && (
+            <button
+              type="button"
+              disabled={isSigningIn}
+              onClick={() => void handleUpgradeSignIn()}
+              className="flex h-10 w-full items-center gap-3 rounded-xl bg-white/95 px-3 text-sm font-bold text-slate-900 transition hover:bg-white disabled:opacity-70"
+            >
+              <LogIn className="h-4 w-4 shrink-0" />
+              <span>{isSigningIn ? 'Signing in…' : 'Sign in with Google'}</span>
+            </button>
+          )}
           <PWAInstallButton variant="sidebar" />
           <button
             type="button"
@@ -216,7 +264,7 @@ export function Dashboard({
             className="flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-slate-400 transition hover:bg-red-500/10 hover:text-red-400"
           >
             <LogOut className="h-4 w-4" />
-            <span>Reset Account</span>
+            <span>{isCloudSynced ? 'Sign Out' : 'Reset Account'}</span>
           </button>
         </div>
       </aside>

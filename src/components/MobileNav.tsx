@@ -7,9 +7,12 @@ import {
   Volume2,
   VolumeX,
   LogOut,
+  LogIn,
   X,
 } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
+import { useStore } from '../context/StoreContext';
+import { useToast } from '../context/ToastContext';
 import type { RouteView } from '../types';
 import { soundEngine } from '../lib/audio';
 
@@ -20,6 +23,8 @@ interface MobileNavProps {
 }
 
 export function MobileNav({ currentView, onNavigate, onSignOut }: MobileNavProps) {
+  const { isCloudSynced, isSigningIn, signInWithGoogle } = useStore();
+  const { showToast, showError } = useToast();
   const [moreOpen, setMoreOpen] = useState(false);
   const [muted, setMuted] = useState(() => soundEngine.isMuted());
 
@@ -58,6 +63,31 @@ export function MobileNav({ currentView, onNavigate, onSignOut }: MobileNavProps
               </button>
             </div>
             <div className="space-y-1.5">
+              {!isCloudSynced && (
+                <button
+                  type="button"
+                  disabled={isSigningIn}
+                  onClick={async () => {
+                    soundEngine.playClick();
+                    setMoreOpen(false);
+                    const res = await signInWithGoogle();
+                    if (!res.ok) {
+                      if (res.error) showError(res.error);
+                      return;
+                    }
+                    showToast(
+                      res.importedLocal
+                        ? 'Signed in! Your balance is now synced to the cloud.'
+                        : 'Welcome back! Cloud profile synced.',
+                      'success'
+                    );
+                  }}
+                  className="flex h-11 w-full items-center gap-3 rounded-xl bg-white px-3 text-sm font-bold text-slate-900 disabled:opacity-70"
+                >
+                  <LogIn className="h-4 w-4" />
+                  <span>{isSigningIn ? 'Signing in…' : 'Sign in with Google'}</span>
+                </button>
+              )}
               <PWAInstallButton variant="menu" onAction={() => setMoreOpen(false)} />
               <button
                 type="button"
@@ -93,7 +123,7 @@ export function MobileNav({ currentView, onNavigate, onSignOut }: MobileNavProps
                 className="flex h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-red-400 hover:bg-red-500/10"
               >
                 <LogOut className="h-4 w-4" />
-                <span>Switch / Reset Account</span>
+                <span>{isCloudSynced ? 'Sign Out' : 'Switch / Reset Account'}</span>
               </button>
             </div>
           </div>

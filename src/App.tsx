@@ -1,4 +1,6 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { MobileNav } from './components/MobileNav';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { ToastContainer } from './components/ToastContainer';
@@ -17,10 +19,19 @@ import { Wheel } from './views/games/Wheel';
 import type { GameId, RouteView } from './types';
 
 function AppShell() {
-  const { account, createAccount, signOut } = useStore();
-  const { showToast } = useToast();
-  const [view, setView] = useState<RouteView>(() => (account ? 'dashboard' : 'landing'));
+  const { account, authReady, isCloudSynced, createAccount, signInWithGoogle, signOut } = useStore();
+  const { showToast, showError } = useToast();
+  const [view, setView] = useState<RouteView>('landing');
   const [pendingGame, setPendingGame] = useState<GameId | null>(null);
+  const initializedRef = useRef(false);
+
+  useEffect(() => {
+    if (!authReady || initializedRef.current) return;
+    initializedRef.current = true;
+    if (account) {
+      setView('dashboard');
+    }
+  }, [account, authReady]);
 
   const navigate = useCallback(
     (target: RouteView) => {
@@ -69,12 +80,42 @@ function AppShell() {
     [createAccount, pendingGame, showToast]
   );
 
-  const handleSignOut = useCallback(() => {
-    signOut();
+  const handleGoogleSignIn = useCallback(async () => {
+    const res = await signInWithGoogle();
+    if (!res.ok) {
+      if (res.error) showError(res.error);
+      return;
+    }
+    if (res.importedLocal) {
+      showToast('Signed in! Your balance is now synced to the cloud.', 'success');
+    } else if (res.isNewUser) {
+      showToast('Welcome to Goldrift! $100.00 free credits added.', 'win', 100);
+    } else {
+      showToast('Welcome back! Cloud profile synced.', 'success');
+    }
+    setView(pendingGame ?? 'dashboard');
+    setPendingGame(null);
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [pendingGame, showError, showToast, signInWithGoogle]);
+
+  const handleSignOut = useCallback(async () => {
+    const wasCloud = isCloudSynced;
+    await signOut();
     setPendingGame(null);
     setView('landing');
-    showToast('Account reset. Ready for a fresh start.', 'info');
-  }, [signOut, showToast]);
+    showToast(
+      wasCloud ? 'Signed out safely.' : 'Guest account reset. Ready for a fresh start.',
+      'info'
+    );
+  }, [isCloudSynced, signOut, showToast]);
+
+  if (!authReady) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#0B111A] text-slate-300">
+        <Loader2 className="h-7 w-7 animate-spin text-[#F5B731]" />
+      </div>
+    );
+  }
 
   const showMobileNav =
     Boolean(account) && view !== 'landing' && view !== 'setup';
@@ -94,6 +135,7 @@ function AppShell() {
       {view === 'setup' && (
         <SetupAccount
           onComplete={handleSetupComplete}
+          onGoogleSignIn={handleGoogleSignIn}
           onBack={() => setView('landing')}
         />
       )}
@@ -105,7 +147,7 @@ function AppShell() {
         <Dashboard
           activeSection={view}
           onNavigate={navigate}
-          onSignOut={handleSignOut}
+          onSignOut={() => void handleSignOut()}
         />
       )}
 
@@ -135,7 +177,7 @@ function AppShell() {
         <MobileNav
           currentView={view}
           onNavigate={navigate}
-          onSignOut={handleSignOut}
+          onSignOut={() => void handleSignOut()}
         />
       )}
     </div>
@@ -144,10 +186,12 @@ function AppShell() {
 
 export default function App() {
   return (
-    <StoreProvider>
-      <ToastProvider>
-        <AppShell />
-      </ToastProvider>
-    </StoreProvider>
+    <ErrorBoundary>
+      <StoreProvider>
+        <ToastProvider>
+          <AppShell />
+        </ToastProvider>
+      </StoreProvider>
+    </ErrorBoundary>
   );
 }

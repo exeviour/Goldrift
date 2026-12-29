@@ -48,6 +48,8 @@ export interface Account {
   lastDailyBonus: string | null; // YYYY-MM-DD
   createdAt: number;
   transactions: WalletTransaction[];
+  photoURL?: string | null;
+  isCloud?: boolean;
 }
 
 export interface LeaderboardEntry {
@@ -56,6 +58,7 @@ export interface LeaderboardEntry {
   wins: number;
   losses: number;
   totalEarnings: number;
+  biggestWin?: number;
   isCurrentUser?: boolean;
 }
 

@@ -1,0 +1,197 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private player wallet balance, stats, and account settings scoped strictly to the owner.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "description": "Player display name.",
+          "minLength": 2,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_ \\-]+$"
+        },
+        "balance": {
+          "type": "number",
+          "description": "Simulated play credit balance in USD."
+        },
+        "wins": {
+          "type": "integer",
+          "description": "Total winning rounds."
+        },
+        "losses": {
+          "type": "integer",
+          "description": "Total losing rounds."
+        },
+        "draws": {
+          "type": "integer",
+          "description": "Total drawn rounds."
+        },
+        "totalWagered": {
+          "type": "number",
+          "description": "Cumulative wagered play credits."
+        },
+        "totalEarnings": {
+          "type": "number",
+          "description": "Cumulative net earnings from winning rounds."
+        },
+        "biggestWin": {
+          "type": "number",
+          "description": "Largest single net win."
+        },
+        "currentStreak": {
+          "type": "integer",
+          "description": "Current consecutive win streak."
+        },
+        "maxStreak": {
+          "type": "integer",
+          "description": "All-time longest consecutive win streak."
+        },
+        "lastDailyBonus": {
+          "type": "string",
+          "description": "UTC date string (YYYY-MM-DD) of the last claimed daily bonus, or empty string if unclaimed.",
+          "maxLength": 10
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when account was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest account update."
+        }
+      },
+      "required": [
+        "userId",
+        "username",
+        "balance",
+        "wins",
+        "losses",
+        "draws",
+        "totalWagered",
+        "totalEarnings",
+        "biggestWin",
+        "currentStreak",
+        "maxStreak",
+        "lastDailyBonus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Immutable ledger entry for a player's wager, win, bonus, deposit, or withdrawal.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "description": "Transaction category.",
+          "enum": ["deposit", "withdraw", "bonus", "win", "wager"]
+        },
+        "amount": {
+          "type": "number",
+          "description": "Signed play-credit amount delta."
+        },
+        "label": {
+          "type": "string",
+          "description": "Human-readable transaction summary.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when transaction was recorded."
+        }
+      },
+      "required": ["userId", "type", "amount", "label", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII ranking entry visible to signed-in players.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Player Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "description": "Public display name.",
+          "minLength": 2,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_ \\-]+$"
+        },
+        "wins": {
+          "type": "integer",
+          "description": "Total wins."
+        },
+        "losses": {
+          "type": "integer",
+          "description": "Total losses."
+        },
+        "totalEarnings": {
+          "type": "number",
+          "description": "Cumulative net winnings."
+        },
+        "biggestWin": {
+          "type": "number",
+          "description": "Largest net win."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Always true for public leaderboard visibility."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest score sync."
+        }
+      },
+      "required": [
+        "userId",
+        "username",
+        "wins",
+        "losses",
+        "totalEarnings",
+        "biggestWin",
+        "isPublic",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private player wallet and stats document owned strictly by userId."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "Append-only private wallet transaction history owned by userId."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII global leaderboard entries readable by authenticated players."
+    }
+  }
+}

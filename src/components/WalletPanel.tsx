@@ -12,6 +12,8 @@ import {
   Store,
   Copy,
   CheckCircle2,
+  LogIn,
+  Loader2,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { useToast } from '../context/ToastContext';
@@ -146,7 +148,7 @@ interface PendingVoucher {
 }
 
 export function WalletPanel() {
-  const { account, deposit, withdraw, updateUsername } = useStore();
+  const { account, isCloudSynced, isSigningIn, signInWithGoogle, deposit, withdraw, updateUsername } = useStore();
   const { showToast, showError, showWin } = useToast();
 
   const [tab, setTab] = useState<'deposit' | 'withdraw'>('deposit');
@@ -289,8 +291,39 @@ export function WalletPanel() {
     setEditingName(false);
   };
 
+  const handleGoogleSync = async () => {
+    soundEngine.playClick();
+    const res = await signInWithGoogle();
+    if (!res.ok) {
+      if (res.error) showError(res.error);
+      return;
+    }
+    showToast(
+      res.importedLocal
+        ? 'Balance & wallet history synced to your Google account!'
+        : 'Connected to your cloud wallet.',
+      'success'
+    );
+  };
+
   return (
     <div className="mx-auto w-full min-w-0 max-w-4xl space-y-6">
+      {!isCloudSynced && (
+        <div className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-[#F5B731]/25 bg-[#15202E] p-4 sm:flex-row sm:items-center">
+          <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
+            Playing locally as a guest. Sign in with Google to save your balance and wallet history across devices.
+          </p>
+          <button
+            type="button"
+            disabled={isSigningIn}
+            onClick={() => void handleGoogleSync()}
+            className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl bg-white px-4 text-xs font-bold text-slate-900 transition hover:bg-slate-100 disabled:opacity-70"
+          >
+            {isSigningIn ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LogIn className="h-3.5 w-3.5" />}
+            Sign in with Google
+          </button>
+        </div>
+      )}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Platinum Vault Card */}
         <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-white/15 bg-gradient-to-br from-[#243447] via-[#15202E] to-[#0D141F] p-5 shadow-2xl sm:p-6 lg:col-span-5">
@@ -664,7 +697,7 @@ export function WalletPanel() {
                       2. You will receive a simulated payment code ({activeMethod.prefix}-XXXXXX).
                     </li>
                     <li>
-                      3. Tap <strong className="text-slate-200">Simulate Payment Complete</strong> to credit your browser balance instantly (demo only — no real funds charged).
+                      3. Tap <strong className="text-slate-200">Simulate Payment Complete</strong> to credit your play-credit balance instantly (demo only — no real funds charged).
                     </li>
                   </ol>
                 )}
@@ -699,7 +732,7 @@ export function WalletPanel() {
               </div>
 
               <p className="text-xs leading-relaxed text-slate-400">
-                Simulated cashout — deducts from your local play-credit balance and records it in Recent Activity below.
+                Simulated cashout — deducts from your play-credit balance and records it in Recent Activity below.
               </p>
 
               <button
