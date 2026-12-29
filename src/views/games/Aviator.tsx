@@ -1043,10 +1043,10 @@ export function Aviator({ onBack, onOpenWallet }: AviatorProps) {
         </div>
       </div>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-3 px-2.5 py-2.5 sm:px-5 sm:py-4">
+      <main className="mx-auto flex w-full min-w-0 max-w-6xl flex-1 flex-col gap-3 overflow-x-hidden px-2.5 py-2.5 sm:px-5 sm:py-4">
         {/* Multiplier History Strip */}
-        <div className="relative flex items-center gap-1.5">
-          <div className="flex flex-1 items-center gap-2 overflow-x-auto py-1 pr-2">
+        <div className="relative flex min-w-0 items-center gap-1.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-1 pr-2">
             {history.slice(0, 18).map((val, i) => (
               <span
                 key={`${i}-${val}`}

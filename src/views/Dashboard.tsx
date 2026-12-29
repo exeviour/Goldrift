@@ -248,7 +248,7 @@ export function Dashboard({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+        <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 overflow-x-hidden px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
           {isGamesView && (
             <div className="space-y-7">
               {/* Greeting & Compact Stats */}

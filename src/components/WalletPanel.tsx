@@ -290,10 +290,10 @@ export function WalletPanel() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div className="grid gap-6 lg:grid-cols-12">
+    <div className="mx-auto w-full min-w-0 max-w-4xl space-y-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Platinum Vault Card */}
-        <div className="flex flex-col justify-between rounded-2xl border border-white/15 bg-gradient-to-br from-[#243447] via-[#15202E] to-[#0D141F] p-6 shadow-2xl lg:col-span-5">
+        <div className="flex min-w-0 flex-col justify-between rounded-2xl border border-white/15 bg-gradient-to-br from-[#243447] via-[#15202E] to-[#0D141F] p-5 shadow-2xl sm:p-6 lg:col-span-5">
           <div className="flex items-start justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
@@ -371,7 +371,7 @@ export function WalletPanel() {
         </div>
 
         {/* Modern Cashier Deposit / Withdraw Card */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#15202E] p-5 sm:p-6 lg:col-span-7">
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#15202E] p-4 sm:p-6 lg:col-span-7">
           {/* Deposit / Withdraw Switch */}
           <div className="flex rounded-xl bg-[#0B111A] p-1">
             <button
@@ -411,8 +411,8 @@ export function WalletPanel() {
           </div>
 
           {/* Payment Method Carousel */}
-          <div className="mt-5">
-            <div className="flex items-center gap-1.5">
+          <div className="mt-5 min-w-0">
+            <div className="flex min-w-0 items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => scrollMethods(-1)}
@@ -424,7 +424,7 @@ export function WalletPanel() {
 
               <div
                 ref={scrollerRef}
-                className="flex flex-1 gap-2 overflow-x-auto scroll-smooth py-0.5"
+                className="flex min-w-0 flex-1 gap-2 overflow-x-auto scroll-smooth py-0.5"
               >
                 {METHODS.map((method) => {
                   const selected = method.id === selectedId;
