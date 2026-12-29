@@ -1,0 +1,6 @@
+{
+  "name": "Goldrift",
+  "description": "Provably fair browser casino simulation with Aviator, Mines, Wheel, Plinko, Coinflip, Dice, and Rock Paper Scissors.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
