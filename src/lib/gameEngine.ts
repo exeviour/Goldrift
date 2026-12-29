@@ -218,31 +218,53 @@ const CLIENT_SEED_KEY = 'gobet_client_seed';
 const SERVER_SEED_KEY = 'gobet_server_seed';
 
 const FAKE_NAMES = [
-  'TinasheM',
-  'Kuda_Z',
-  'RudoV',
-  'Chipo99',
-  'BlessingK',
-  'PanasheX',
-  'Nyasha_G',
-  'SimbaR',
-  'Takudzwa',
-  'Farai88',
-  'Anesu_D',
-  'MunasheP',
-  'VimbaiJ',
-  'Tafadzwa',
-  'KudzaiW',
-  'ShingiT',
+  '6***2',
+  '2***7',
+  '9***n',
+  'p***0',
+  '1***8',
+  '5***7',
+  '3***8',
+  '6***1',
+  '6***4',
+  '3***1',
+  '8***k',
+  '4***m',
+  '7***9',
+  '2***a',
+  '5***d',
+  '9***4',
+];
+
+const AVATAR_COLORS = [
+  '#F59E0B',
+  '#EF4444',
+  '#3B82F6',
+  '#10B981',
+  '#A855F7',
+  '#EC4899',
+  '#06B6D4',
+  '#F97316',
 ];
 
 function computeCrashPoint(serverSeed: string, clientSeed: string, roundId: number): number {
   const rng = createSeededRng(`${serverSeed}:${clientSeed}:${roundId}`);
   const r = rng();
-  // ~4% instant crash at 1.00x, standard heavy-tail distribution up to 100x
+  // ~4% instant crash at 1.00x, standard heavy-tail distribution up to 1000x
   if (r < 0.04) return 1.0;
   const raw = 0.96 / (1 - r);
-  return Math.min(100, Math.max(1.01, Math.floor(raw * 100) / 100));
+  return Math.min(1000, Math.max(1.01, Math.floor(raw * 100) / 100));
+}
+
+export interface TopAviatorWin {
+  id: string;
+  player: string;
+  date: string;
+  bet: number;
+  win: number;
+  mult: number;
+  roundMax: number;
+  avatarColor: string;
 }
 
 class AviatorEngine {
@@ -259,7 +281,7 @@ class AviatorEngine {
     );
     this.roundCounter = 4120;
     this.history = [];
-    for (let i = 18; i >= 1; i--) {
+    for (let i = 28; i >= 1; i--) {
       this.history.push(
         computeCrashPoint(this.serverSeed, this.clientSeed, this.roundCounter - i)
       );
@@ -325,16 +347,16 @@ class AviatorEngine {
   }
 
   public recordCrash(crashPoint: number): void {
-    this.history = [crashPoint, ...this.history].slice(0, 20);
+    this.history = [crashPoint, ...this.history].slice(0, 36);
   }
 
-  public generateFakeBets(count = 8): FakeBet[] {
+  public generateFakeBets(count = 14): FakeBet[] {
     const shuffled = [...FAKE_NAMES].sort(() => Math.random() - 0.5);
-    const amounts = [2, 5, 10, 15, 25, 50, 75, 100, 150, 200];
+    const amounts = [0.5, 1, 2, 5, 10, 12, 13.5, 15, 16.62, 25, 50, 75, 100];
     return shuffled.slice(0, count).map((name, i) => {
       const amount = amounts[Math.floor(Math.random() * amounts.length)];
       const autoCashout =
-        Math.round((1.2 + Math.pow(Math.random(), 1.9) * 8.5) * 100) / 100;
+        Math.round((1.18 + Math.pow(Math.random(), 2.0) * 6.5) * 100) / 100;
       return {
         id: `fb-${Date.now()}-${i}`,
         username: name,
@@ -344,6 +366,33 @@ class AviatorEngine {
         profit: 0,
       };
     });
+  }
+
+  public getTopWins(
+    metric: 'x' | 'win' | 'rounds',
+    period: 'day' | 'month' | 'year'
+  ): TopAviatorWin[] {
+    const scale = period === 'year' ? 3.4 : period === 'month' ? 1.85 : 1;
+    const today = new Date().toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: '2-digit',
+      year: '2-digit',
+    }).replace(/\//g, '.');
+    const base: TopAviatorWin[] = [
+      { id: 't1', player: '3***8', date: today, bet: 0.3, win: 209.49 * scale, mult: 698.33, roundMax: 763.4, avatarColor: AVATAR_COLORS[0] },
+      { id: 't2', player: '6***1', date: today, bet: 0.5, win: 305.75 * scale, mult: 611.49, roundMax: 849.33, avatarColor: AVATAR_COLORS[1] },
+      { id: 't3', player: '6***4', date: today, bet: 1.0, win: 596.45 * scale, mult: 596.45, roundMax: 763.4, avatarColor: AVATAR_COLORS[2] },
+      { id: 't4', player: '3***1', date: today, bet: 1.0, win: 553.52 * scale, mult: 553.52, roundMax: 763.4, avatarColor: AVATAR_COLORS[3] },
+      { id: 't5', player: '9***n', date: today, bet: 5.0, win: 1420.0 * scale, mult: 284.0, roundMax: 412.15, avatarColor: AVATAR_COLORS[4] },
+      { id: 't6', player: 'p***0', date: today, bet: 10.0, win: 1985.5 * scale, mult: 198.55, roundMax: 244.8, avatarColor: AVATAR_COLORS[5] },
+    ];
+    if (metric === 'win') {
+      return [...base].sort((a, b) => b.win - a.win);
+    }
+    if (metric === 'rounds') {
+      return [...base].sort((a, b) => b.roundMax - a.roundMax);
+    }
+    return [...base].sort((a, b) => b.mult - a.mult);
   }
 }
 
